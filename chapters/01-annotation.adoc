@@ -1,27 +1,68 @@
 == Анотація
 
-{student} {thesis-title}.
+{student} Ігровий застосунок для дистанційної реабілітації пацієнтів з порушенням дрібної моторики на основі технологій комп'ютерного зору.
 Кваліфікаційна робота магістра за спеціальністю {specialty-code} {specialty}.
 Керівник {supervisor}
-// TODO: {university} друкується великими літерами; у бібліографічному описі потрібен звичайний регістр («Запорізький національний університет»)
-{city}: {university}, {year}.
+{city}: Запорізький національний університет, {year}.
 
-// Обсяг роботи, кількість рисунків, таблиць, джерел, додатків.
-Робота містить 00 с., 0 рис., 0 табл., 00 джерел, 0 додатки.
+// Обсяг звіряти після останньої збірки (сторінки — pdfinfo, рисунки і таблиці — за кількістю fig-/tbl-).
+Робота містить 102 с., 14 рис., 19 табл., 55 джерел, 1 додаток.
 
-// Короткий зміст роботи: мета, об'єкт, методи, результати, новизна.
-Текст анотації українською мовою.
+Об'єкт дослідження — процес дистанційної реабілітації пацієнтів з порушенням дрібної моторики з використанням цифрових засобів.
 
-Ключові слова: СЛОВО, СЛОВО, СЛОВО, СЛОВО, СЛОВО.
+Предмет дослідження — методи і програмні засоби відстеження рухів кисті на основі комп'ютерного зору та обчислення кінематичних показників для керування ігровими вправами.
+
+Мета роботи — підвищення доступності та мотиваційної привабливості дистанційної реабілітації пацієнтів з порушенням дрібної моторики шляхом розроблення ігрового застосунку, який відстежує рухи кисті за допомогою вебкамери.
+
+Методи дослідження: аналіз науково-технічної літератури, методи комп'ютерного зору, аналітичної геометрії та цифрової обробки сигналів, об'єктно-орієнтоване проєктування, комп'ютерне моделювання та експериментальне оцінювання.
+
+У роботі проаналізовано методи реабілітації дрібної моторики, ігрові технології та засоби відстеження рухів кисті.
+Розроблено модель, яка за 21 ключовою точкою кисті обчислює кути згинання суглобів, відстані між кінчиками пальців, ступінь розкриття кисті, ізольованість, амплітуду, частоту і ритм рухів.
+Показники нормуються на розмір кисті і калібруються під можливості пацієнта.
+Розроблено чотири ігрові вправи на основі спільного скінченного автомата з адаптацією складності.
+Реалізовано вебзастосунок для пацієнта, серверну частину і кабінет фахівця з реабілітації.
+Відео обробляється лише в браузері пацієнта, а на сервер передаються тільки числові показники.
+
+Експериментально обґрунтовано параметри моделі та оцінено швидкодію і стабільність відстеження.
+На синтетичних даних коефіцієнт варіації показників між сеансами не перевищив 0,71 %.
+На навантаженому іншими програмами ноутбуці частота обробки становила 16,6–24,1 кадру за секунду.
+
+Наукова новизна полягає в подальшому розвитку підходу до побудови засобів дистанційної реабілітації дрібної моторики, який поєднує відстеження кисті звичайною вебкамерою, нормовані кінематичні показники та ігрові вправи, механіка яких відповідає терапевтичним рухам.
+Застосунок може використовуватися для домашніх тренувань під дистанційним контролем фахівця без додаткового обладнання.
+
+Ключові слова: ВЕБЗАСТОСУНОК, ДИСТАНЦІЙНА РЕАБІЛІТАЦІЯ, ДРІБНА МОТОРИКА, КІНЕМАТИЧНІ ПОКАЗНИКИ, КЛЮЧОВІ ТОЧКИ КИСТІ, КОМП'ЮТЕРНИЙ ЗІР, СЕРЙОЗНА ГРА, MEDIAPIPE.
 
 == Abstract
 
-Surname I. Thesis title.
+// TODO: звірити написання прізвищ латиницею (Sosna Ye. V., Kolomoiets H. P.) з офіційними документами
+Sosna Ye. V. Game application for remote rehabilitation of patients with fine motor impairment based on computer vision technologies.
 // TODO: код спеціальності вписано вручну — узгодити з :specialty-code: у config/attributes.adoc
 Master's qualification thesis, specialty 121 "Software Engineering".
-Supervisor Surname I.
-Zaporizhzhia: Zaporizhzhia National University, 2026.
+Supervisor Kolomoiets H. P.
+Zaporizhzhia: Zaporizhzhia National University, {year}.
 
-Abstract text in English.
+The thesis contains 102 pages, 14 figures, 19 tables, 55 references, 1 appendix.
 
-Keywords: WORD, WORD, WORD, WORD, WORD.
+The object of the study is the process of remote rehabilitation of patients with fine motor impairment using digital tools.
+
+The subject of the study is the methods and software for computer vision-based hand tracking and for computing kinematic metrics that control game exercises.
+
+The aim of the thesis is to make remote rehabilitation of patients with fine motor impairment more accessible and motivating by developing a game application that tracks hand movements with a webcam.
+
+The research methods are the analysis of scientific and technical literature, methods of computer vision, analytic geometry and digital signal processing, object-oriented design, computer simulation and experimental evaluation.
+
+The thesis analyses methods of fine motor rehabilitation, game technologies and hand tracking tools.
+A model has been developed that uses 21 hand landmarks to compute joint flexion angles, fingertip distances, hand openness, and the isolation, amplitude, frequency and rhythm of movements.
+The metrics are normalised by hand size and calibrated to the abilities of the patient.
+Four game exercises have been developed on the basis of a common finite state machine with difficulty adaptation.
+A web application for the patient, a server and a dashboard for the rehabilitation specialist have been implemented.
+Video is processed only in the patient's browser, and only numerical metrics are sent to the server.
+
+The model parameters have been justified experimentally, and the performance and tracking stability have been evaluated.
+On synthetic data, the coefficient of variation of the metrics between sessions did not exceed 0.71%.
+On a laptop loaded with other programs, the processing rate was 16.6–24.1 frames per second.
+
+The scientific novelty lies in the further development of an approach to building tools for remote fine motor rehabilitation that combines hand tracking with an ordinary webcam, normalised kinematic metrics and game exercises whose mechanics correspond to therapeutic movements.
+The application can be used for home training under the remote supervision of a specialist without additional equipment.
+
+Keywords: COMPUTER VISION, FINE MOTOR SKILLS, HAND LANDMARKS, KINEMATIC METRICS, MEDIAPIPE, REMOTE REHABILITATION, SERIOUS GAME, WEB APPLICATION.

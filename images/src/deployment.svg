@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="570" viewBox="0 0 1000 570" font-family="Liberation Serif, Times New Roman, serif">
+<defs><marker id="a" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto-start-reverse"><path d="M0,0 L12,5 L0,10 z" fill="black"/></marker></defs>
+<rect width="1000" height="570" fill="white"/>
+<rect x="10" y="10" width="300" height="190" fill="#f2f2f2" stroke="black" stroke-width="2"/>
+<text x="20" y="34" font-size="17" text-anchor="start" font-style="italic">Пристрій пацієнта</text>
+<rect x="30" y="48" width="260" height="45" fill="white" stroke="black" stroke-width="2"/>
+<text x="160.0" y="76.5" font-size="18" text-anchor="middle" >Вебкамера</text>
+<rect x="30" y="125" width="260" height="60" fill="white" stroke="black" stroke-width="2"/>
+<text x="160.0" y="149.5" font-size="18" text-anchor="middle" >Браузер: SPA,</text>
+<text x="160.0" y="172.5" font-size="18" text-anchor="middle" >модель Hand Landmarker</text>
+<path d="M160,93 V125" fill="none" stroke="black" stroke-width="2" marker-end="url(#a)"/>
+<rect x="370" y="10" width="300" height="190" fill="#f2f2f2" stroke="black" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="380" y="34" font-size="17" text-anchor="start" font-style="italic">Зовнішні сервери розповсюдження</text>
+<rect x="390" y="125" width="260" height="60" fill="white" stroke="black" stroke-width="2"/>
+<text x="520.0" y="149.5" font-size="18" text-anchor="middle" >Модуль WebAssembly,</text>
+<text x="520.0" y="172.5" font-size="18" text-anchor="middle" >файл моделі</text>
+<path d="M390,155 H290" fill="none" stroke="black" stroke-width="2" marker-end="url(#a)" stroke-dasharray="8 5"/>
+<rect x="730" y="10" width="260" height="190" fill="#f2f2f2" stroke="black" stroke-width="2"/>
+<text x="740" y="34" font-size="17" text-anchor="start" font-style="italic">Пристрій фахівця</text>
+<rect x="750" y="125" width="220" height="60" fill="white" stroke="black" stroke-width="2"/>
+<text x="860.0" y="149.5" font-size="18" text-anchor="middle" >Браузер: SPA,</text>
+<text x="860.0" y="172.5" font-size="18" text-anchor="middle" >кабінет фахівця</text>
+<rect x="10" y="260" width="980" height="300" fill="#f2f2f2" stroke="black" stroke-width="2"/>
+<text x="20" y="284" font-size="17" text-anchor="start" font-style="italic">Сервер</text>
+<rect x="370" y="290" width="260" height="60" fill="white" stroke="black" stroke-width="2"/>
+<text x="500.0" y="326.0" font-size="18" text-anchor="middle" >Зворотний проксі-сервер</text>
+<path d="M160,185 V320 H370" fill="none" stroke="black" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="170" y="236" font-size="17" text-anchor="start" font-style="italic">HTTPS</text>
+<path d="M860,185 V320 H630" fill="none" stroke="black" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="870" y="236" font-size="17" text-anchor="start" font-style="italic">HTTPS</text>
+<rect x="30" y="440" width="260" height="90" fill="white" stroke="black" stroke-width="2"/>
+<text x="160.0" y="479.5" font-size="18" text-anchor="middle" >Контейнер nginx:</text>
+<text x="160.0" y="502.5" font-size="18" text-anchor="middle" >статичні файли SPA</text>
+<rect x="370" y="440" width="260" height="90" fill="white" stroke="black" stroke-width="2"/>
+<text x="500.0" y="479.5" font-size="18" text-anchor="middle" >Контейнер Spring Boot:</text>
+<text x="500.0" y="502.5" font-size="18" text-anchor="middle" >REST API</text>
+<rect x="710" y="440" width="260" height="90" fill="white" stroke="black" stroke-width="2"/>
+<text x="840.0" y="479.5" font-size="18" text-anchor="middle" >Контейнер PostgreSQL:</text>
+<text x="840.0" y="502.5" font-size="18" text-anchor="middle" >база даних</text>
+<path d="M410,350 V395 H160 V440" fill="none" stroke="black" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="170" y="388" font-size="17" text-anchor="start" font-style="italic">файли застосунку</text>
+<path d="M500,350 V440" fill="none" stroke="black" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="510" y="400" font-size="17" text-anchor="start" font-style="italic">запити /api</text>
+<path d="M630,485 H710" fill="none" stroke="black" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="670" y="472" font-size="17" text-anchor="middle" font-style="italic">JDBC</text>
+</svg>

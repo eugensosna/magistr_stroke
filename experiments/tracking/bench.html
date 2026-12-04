@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><video id="v" playsinline muted></video>
+<script type="module">
+// Той самий цикл, що й у frontend/src/composables/useHandLandmarks.ts застосунку
+import { FilesetResolver, HandLandmarker } from '/mp/vision_bundle.mjs'
+const q = new URLSearchParams(location.search)
+const delegate = q.get('delegate'), seconds = +q.get('s')
+const send = (o) => fetch('/result', { method: 'POST', body: JSON.stringify(o) })
+try {
+  const gl = document.createElement('canvas').getContext('webgl2')
+  const ext = gl?.getExtension('WEBGL_debug_renderer_info')
+  const renderer = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null
+  const fs = await FilesetResolver.forVisionTasks('/mp/wasm')
+  const lm = await HandLandmarker.createFromOptions(fs, {
+    baseOptions: { modelAssetPath: '/media/hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 1,
+    minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5, minHandPresenceConfidence: 0.5 })
+  const v = document.getElementById('v')
+  v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } } })
+  await v.play()
+  let last = -1, start = null
+  const frames = []
+  const WARMUP = 5000 // перші 5 с (компіляція шейдерів, прогрівання JIT) не враховуються
+  const pump = () => {
+    if (start !== null && performance.now() - start > WARMUP + seconds * 1000) {
+      const s = v.srcObject.getVideoTracks()[0].getSettings()
+      send({ delegate, clip: q.get('clip'), renderer, ua: navigator.userAgent, W: v.videoWidth, H: v.videoHeight, cameraFps: s.frameRate, frames })
+      return
+    }
+    requestAnimationFrame(pump)
+    if (v.readyState < 2 || v.currentTime === last) return
+    last = v.currentTime
+    const t = performance.now()
+    const r = lm.detectForVideo(v, t)
+    const dt = performance.now() - t
+    start ??= performance.now() // відлік прогрівання — після першого, найдовшого виклику
+    if (t - start >= WARMUP) frames.push({ t, dt, lm: r.landmarks[0]?.map((p) => [p.x, p.y, p.z]) ?? null })
+  }
+  pump()
+} catch (e) { send({ error: String(e?.stack ?? e) }) }
+</script>

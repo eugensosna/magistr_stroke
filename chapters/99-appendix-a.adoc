@@ -2,12 +2,624 @@
 [[app-code]]
 == Лістинг програми
 
-Текст програми основного модуля наведено в лістингу <<lst-app>>.
+У додатку наведено текст модулів клієнтської частини, які реалізують модель з розділу <<ch-model>>.
+Модулі розміщено в каталозі `frontend/src/model` репозиторію <<sosna2026repo>>.
+Текст відповідає версії cb97e8d; коментарі вилучено, а рядки переформатовано за шириною сторінки.
+Повний текст програми доступний у репозиторії.
 
-[[lst-app]]
-.Основний модуль програми
-[source,python]
+Фільтр 1€, який реалізує формули <<eq-euro-filter>> і <<eq-euro-cutoff>>, наведено в лістингу <<lst-app-filter>>.
+
+[[lst-app-filter]]
+.Фільтр 1€ для однієї координати (`oneEuro.ts`)
+[source,typescript]
 ----
-if __name__ == "__main__":
-    main()
+import type { OneEuroParams } from './config'
+
+export function smoothingFactor(
+  fc: number,
+  dt: number,
+): number {
+  return 1 / (1 + 1 / (2 * Math.PI * fc * dt))
+}
+
+export class OneEuroFilter {
+  private xPrev: number | null = null
+  private dxPrev = 0
+  private tPrev = 0
+
+  constructor(private readonly params: OneEuroParams) {}
+
+  filter(x: number, t: number): number {
+    if (this.xPrev === null) {
+      this.xPrev = x
+      this.dxPrev = 0
+      this.tPrev = t
+      return x
+    }
+    const dt = t - this.tPrev
+    if (!(dt > 0)) return this.xPrev
+
+    const { fcMin, beta, dCutoff } = this.params
+    const dx = (x - this.xPrev) / dt
+    const aD = smoothingFactor(dCutoff, dt)
+    const dxHat = aD * dx + (1 - aD) * this.dxPrev
+    const fc = fcMin + beta * Math.abs(dxHat)
+    const a = smoothingFactor(fc, dt)
+    const xHat = a * x + (1 - a) * this.xPrev
+
+    this.xPrev = xHat
+    this.dxPrev = dxHat
+    this.tPrev = t
+    return xHat
+  }
+
+  reset(): void {
+    this.xPrev = null
+    this.dxPrev = 0
+    this.tPrev = 0
+  }
+}
+----
+
+Обчислення кутів згинання, відстаней між кінчиками пальців і ступеня розкриття кисті за формулами <<eq-angle>>–<<eq-openness>> наведено в лістингу <<lst-app-metrics>>.
+
+[[lst-app-metrics]]
+.Обчислення миттєвих показників (`metrics.ts`)
+[source,typescript]
+----
+import {
+  FINGERS,
+  OPPOSED_FINGERS,
+  type Finger,
+  type OpposedFinger,
+} from './config'
+import {
+  dist,
+  dist2d,
+  dot,
+  mcpIndex,
+  norm,
+  sub,
+  tipIndex,
+  WRIST,
+  type Vec3,
+} from './coords'
+import { handScale } from './scale'
+
+export const toDegrees = (rad: number): number =>
+  (rad * 180) / Math.PI
+
+export function jointAngle(
+  Pa: Vec3,
+  Pb: Vec3,
+  Pc: Vec3,
+  eps = 1e-9,
+): number {
+  const u = sub(Pa, Pb)
+  const v = sub(Pc, Pb)
+  const nu = norm(u)
+  const nv = norm(v)
+  if (nu < eps || nv < eps) return 0
+  const cos = Math.min(1, Math.max(-1, dot(u, v) / (nu * nv)))
+  return Math.PI - Math.acos(cos)
+}
+
+export function jointTriples(
+  k: Finger,
+): [number, number, number][] {
+  if (k === 1) {
+    return [
+      [1, 2, 3],
+      [2, 3, 4],
+    ]
+  }
+  const m = mcpIndex(k)
+  return [
+    [WRIST, m, m + 1],
+    [m, m + 1, m + 2],
+    [m + 1, m + 2, m + 3],
+  ]
+}
+
+export function fingerJointAngles(
+  P: readonly Vec3[],
+  k: Finger,
+  eps?: number,
+): number[] {
+  return jointTriples(k).map(([a, b, c]) =>
+    jointAngle(P[a], P[b], P[c], eps),
+  )
+}
+
+export function fingerFlexion(
+  P: readonly Vec3[],
+  k: Finger,
+  eps?: number,
+): number {
+  return fingerJointAngles(P, k, eps).reduce(
+    (a, b) => a + b,
+    0,
+  )
+}
+
+export function tipDistance(
+  P: readonly Vec3[],
+  k: OpposedFinger,
+  s: number,
+): number {
+  return dist(P[tipIndex(1)], P[tipIndex(k)]) / s
+}
+
+export function openness(
+  P: readonly Vec3[],
+  s: number,
+): number {
+  return (
+    FINGERS.reduce(
+      (acc, k) => acc + dist(P[tipIndex(k)], P[WRIST]),
+      0,
+    ) /
+    (5 * s)
+  )
+}
+
+export function palmWidthRatio(
+  P: readonly Vec3[],
+  s: number,
+): number {
+  return dist2d(P[mcpIndex(2)], P[mcpIndex(5)]) / s
+}
+
+export interface FrameMetrics {
+  s: number
+  joints: Record<Finger, number[]>
+  Phi: Record<Finger, number>
+  PhiMean: number
+  d: Record<OpposedFinger, number>
+  O: number
+  palmWidthRatio: number
+}
+
+export function computeFrameMetrics(
+  P: readonly Vec3[],
+  eps = 1e-9,
+): FrameMetrics | null {
+  const s = handScale(P)
+  if (!(s > eps)) return null
+  const joints = {} as Record<Finger, number[]>
+  const Phi = {} as Record<Finger, number>
+  for (const k of FINGERS) {
+    joints[k] = fingerJointAngles(P, k, eps)
+    Phi[k] = joints[k].reduce((a, b) => a + b, 0)
+  }
+  const d = {} as Record<OpposedFinger, number>
+  for (const k of OPPOSED_FINGERS) d[k] = tipDistance(P, k, s)
+  return {
+    s,
+    joints,
+    Phi,
+    PhiMean: FINGERS.reduce((acc, k) => acc + Phi[k], 0) / 5,
+    d,
+    O: openness(P, s),
+    palmWidthRatio: palmWidthRatio(P, s),
+  }
+}
+----
+
+Визначення діапазону показника і його нормування за формулою <<eq-calibration>> наведено в лістингу <<lst-app-calibration>>.
+
+[[lst-app-calibration]]
+.Калібрування і нормування показника (`calibration.ts`)
+[source,typescript]
+----
+import { percentile } from './percentile'
+
+export type MetricDirection = 'increasing' | 'decreasing'
+
+export interface CalibrationRange {
+  xr: number
+  xg: number
+  unavailable: boolean
+}
+
+export function calibrateRange(
+  values: readonly number[],
+  direction: MetricDirection,
+  dxMin: number,
+  pLow = 0.05,
+  pHigh = 0.95,
+): CalibrationRange | null {
+  const lo = percentile(values, pLow)
+  const hi = percentile(values, pHigh)
+  if (lo === null || hi === null) return null
+  const [xr, xg] =
+    direction === 'increasing' ? [lo, hi] : [hi, lo]
+  return { xr, xg, unavailable: Math.abs(xg - xr) < dxMin }
+}
+
+export const clamp01 = (v: number): number =>
+  Math.min(1, Math.max(0, v))
+
+export function normalize(
+  x: number,
+  range: Pick<CalibrationRange, 'xr' | 'xg'>,
+): number {
+  const span = range.xg - range.xr
+  if (span === 0) return 0
+  return clamp01((x - range.xr) / span)
+}
+
+export function extendRange(
+  range: CalibrationRange,
+  maxAmplitude: number | null | undefined,
+  dxMin: number,
+): CalibrationRange {
+  if (
+    maxAmplitude === null ||
+    maxAmplitude === undefined ||
+    !(maxAmplitude > 0)
+  )
+    return range
+  const sign = range.xg >= range.xr ? 1 : -1
+  const span = Math.max(
+    Math.abs(range.xg - range.xr),
+    maxAmplitude,
+  )
+  const xg = range.xr + sign * span
+  return {
+    xr: range.xr,
+    xg,
+    unavailable: Math.abs(xg - range.xr) < dxMin,
+  }
+}
+----
+
+Обчислення показника ізольованості за формулою <<eq-isolation>> наведено в лістингу <<lst-app-isolation>>.
+
+[[lst-app-isolation]]
+.Показник ізольованості руху пальця (`isolation.ts`)
+[source,typescript]
+----
+import { FINGERS, type Finger } from './config'
+
+export function isolationIndex(
+  k: Finger,
+  deltaPhi: Record<Finger, number>,
+  eps = 1e-6,
+): number {
+  const dk = deltaPhi[k]
+  if (!(dk > eps)) return 0
+  let sum = 0
+  for (const j of FINGERS) {
+    if (j === k) continue
+    sum += Math.min(1, Math.max(0, deltaPhi[j]) / dk)
+  }
+  return 1 - sum / 4
+}
+
+export function movedFingers(
+  k: Finger,
+  deltaPhi: Record<Finger, number>,
+  ratio: number,
+  eps = 1e-6,
+): Finger[] {
+  const dk = deltaPhi[k]
+  return FINGERS.filter((j) => {
+    if (j === k) return false
+    if (!(dk > eps)) return deltaPhi[j] > eps
+    return deltaPhi[j] / dk >= ratio
+  })
+}
+----
+
+Параметри рівня і правило «два вгору — один вниз» за формулами <<eq-level>> і <<eq-staircase>> наведено в лістингу <<lst-app-adaptation>>.
+
+[[lst-app-adaptation]]
+.Адаптація складності (`adaptation.ts`)
+[source,typescript]
+----
+import type { LevelParams } from './config'
+
+export function clampLevel(
+  L: number,
+  p: Pick<LevelParams, 'Lmin' | 'Lmax'>,
+): number {
+  return Math.min(p.Lmax, Math.max(p.Lmin, Math.round(L)))
+}
+
+export function thetaG(L: number, p: LevelParams): number {
+  return Math.min(1, p.thetaG1 + (L - 1) * p.dTheta)
+}
+
+export function tHold(L: number, p: LevelParams): number {
+  return Math.max(0, p.tHold1 + (L - 1) * p.dTHold)
+}
+
+export function tMax(L: number, p: LevelParams): number {
+  return Math.max(p.tMaxMin, p.tMax1 - (L - 1) * p.dTMax)
+}
+
+export interface LevelThresholds {
+  level: number
+  thetaG: number
+  tHold: number
+  tMax: number
+}
+
+export function levelThresholds(
+  L: number,
+  p: LevelParams,
+): LevelThresholds {
+  return {
+    level: L,
+    thetaG: thetaG(L, p),
+    tHold: tHold(L, p),
+    tMax: tMax(L, p),
+  }
+}
+
+export function nextLevel(
+  Ln: number,
+  rn: boolean,
+  prev: { level: number; success: boolean } | null,
+  p: Pick<LevelParams, 'Lmin' | 'Lmax'>,
+): number {
+  const r = rn ? 1 : 0
+  const r1 = prev?.success ? 1 : 0
+  const delta = prev && prev.level === Ln ? 1 : 0
+  return clampLevel(Ln + r * r1 * delta - (1 - r), p)
+}
+
+export function sessionStartLevel(
+  lastLevel: number | null | undefined,
+  p: Pick<LevelParams, 'Lmin' | 'Lmax'>,
+): number {
+  if (lastLevel === null || lastLevel === undefined)
+    return p.Lmin
+  return clampLevel(lastLevel - 1, p)
+}
+
+export class Staircase {
+  private prev: { level: number; success: boolean } | null =
+    null
+  private current: number
+
+  constructor(
+    startLevel: number,
+    private readonly params: Pick<
+      LevelParams,
+      'Lmin' | 'Lmax'
+    >,
+  ) {
+    this.current = clampLevel(startLevel, params)
+  }
+
+  get level(): number {
+    return this.current
+  }
+
+  record(success: boolean): number {
+    const Ln = this.current
+    this.current = nextLevel(
+      Ln,
+      success,
+      this.prev,
+      this.params,
+    )
+    this.prev = { level: Ln, success }
+    return this.current
+  }
+}
+----
+
+Скінченний автомат, діаграму станів якого подано на рис. <<fig-exercise-fsm>>, наведено в лістингу <<lst-app-fsm>>.
+
+[[lst-app-fsm]]
+.Скінченний автомат вправи (`exerciseFsm.ts`, клас `ExerciseFsm`)
+[source,typescript]
+----
+export class ExerciseFsm {
+  private _state: FsmState = 'Waiting'
+  private lostSince: number | null = null
+  private pauseFlag = false
+  private current: RepetitionRecord | null = null
+  private holdStart: number | null = null
+  private holding = false
+  private readonly _records: RepetitionRecord[] = []
+
+  constructor(
+    private readonly params: FsmParams,
+    private readonly thresholds: () => LevelThresholds,
+  ) {}
+
+  get state(): FsmState {
+    return this._state
+  }
+
+  get records(): readonly RepetitionRecord[] {
+    return this._records
+  }
+
+  get attempt(): Readonly<RepetitionRecord> | null {
+    return this.current
+  }
+
+  holdTau(t: number): number {
+    return this._state === 'Holding' && this.holdStart !== null
+      ? t - this.holdStart
+      : 0
+  }
+
+  step(input: FsmInput): FsmEvent[] {
+    const events: FsmEvent[] = []
+    const { t } = input
+
+    if (!input.handPresent) {
+      this.lostSince ??= t
+      if (
+        this._state !== 'Paused' &&
+        t - this.lostSince >= this.params.tLost
+      ) {
+        this.cancelAttempt()
+        this._state = 'Paused'
+        this.pauseFlag = true
+        events.push({ type: 'paused', t })
+      }
+      return events
+    }
+    this.lostSince = null
+
+    if (this._state === 'Paused') {
+      this._state = 'Waiting'
+      events.push({ type: 'resumed', t })
+      return events
+    }
+
+    const { u } = input
+    const { thetaR, hysteresis: h } = this.params
+
+    if (this.current) this.sample(this.current, input)
+
+    switch (this._state) {
+      case 'Waiting': {
+        if (u > thetaR) {
+          this.current = this.newRecord(input)
+          this._state = 'Moving'
+          events.push({ type: 'moveStart', t })
+        }
+        break
+      }
+      case 'Moving': {
+        const rec = this.current as RepetitionRecord
+        const th = rec.thresholds
+        if (u >= th.thetaG && input.isolationOk !== false) {
+          this._state = 'Holding'
+          this.holdStart = t
+          this.holding = true
+          rec.tm ??= t
+          events.push({ type: 'goalReached', t })
+          if (th.tHold <= 0)
+            this.finishAttempt(true, t, events)
+        } else if (t - rec.ts >= th.tMax) {
+          this.finishAttempt(false, t, events)
+        }
+        break
+      }
+      case 'Holding': {
+        const rec = this.current as RepetitionRecord
+        const th = rec.thresholds
+        if (u < th.thetaG - h) {
+          rec.holdTime = t - (this.holdStart as number)
+          this.holding = false
+          this.holdStart = null
+          this._state = 'Moving'
+          events.push({ type: 'goalLost', t })
+          if (t - rec.ts >= th.tMax)
+            this.finishAttempt(false, t, events)
+        } else if (
+          t - (this.holdStart as number) >=
+          th.tHold
+        ) {
+          this.finishAttempt(true, t, events)
+        }
+        break
+      }
+      case 'Returning': {
+        const rec = this.current as RepetitionRecord
+        if (this.holding && u < rec.thresholds.thetaG - h)
+          this.stopHolding(t)
+        if (u <= thetaR) {
+          if (this.holding) this.stopHolding(t)
+          rec.te = t
+          this._records.push(rec)
+          this.current = null
+          this._state = 'Waiting'
+          events.push({
+            type: 'repetitionEnd',
+            t,
+            record: rec,
+          })
+        }
+        break
+      }
+    }
+    return events
+  }
+
+  forceFail(t: number): FsmEvent[] {
+    if (
+      !this.current ||
+      (this._state !== 'Moving' && this._state !== 'Holding')
+    )
+      return []
+    const events: FsmEvent[] = []
+    this.finishAttempt(false, t, events)
+    return events
+  }
+
+  cancelAttempt(): void {
+    this.current = null
+    this.holdStart = null
+    this.holding = false
+    if (this._state !== 'Paused') this._state = 'Waiting'
+  }
+
+  private stopHolding(t: number) {
+    const rec = this.current as RepetitionRecord
+    if (this.holdStart !== null)
+      rec.holdTime = t - this.holdStart
+    this.holding = false
+    this.holdStart = null
+  }
+
+  private finishAttempt(
+    success: boolean,
+    t: number,
+    events: FsmEvent[],
+  ) {
+    const rec = this.current as RepetitionRecord
+    rec.success = success
+    if (this.holdStart !== null)
+      rec.holdTime = t - this.holdStart
+    if (!success) {
+      this.holding = false
+      this.holdStart = null
+    }
+    this._state = 'Returning'
+    events.push({ type: success ? 'success' : 'fail', t })
+  }
+
+  private newRecord(input: FsmInput): RepetitionRecord {
+    const th = this.thresholds()
+    const rec: RepetitionRecord = {
+      ts: input.t,
+      tm: null,
+      te: input.t,
+      success: false,
+      level: th.level,
+      thresholds: { ...th },
+      holdTime: 0,
+      t: [],
+      x: [],
+      u: [],
+      Phi: input.Phi
+        ? { 1: [], 2: [], 3: [], 4: [], 5: [] }
+        : null,
+      pausedBefore: this.pauseFlag,
+    }
+    this.pauseFlag = false
+    this.sample(rec, input)
+    return rec
+  }
+
+  private sample(rec: RepetitionRecord, input: FsmInput) {
+    rec.t.push(input.t)
+    rec.u.push(input.u)
+    if (input.x !== undefined) rec.x.push(input.x)
+    if (rec.Phi && input.Phi) {
+      for (const k of [1, 2, 3, 4, 5] as Finger[])
+        rec.Phi[k].push(input.Phi[k])
+    }
+  }
+}
 ----

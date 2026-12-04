@@ -9,5 +9,6 @@ JSON:: JavaScript Object Notation, текстовий формат обміну 
 JWT:: JSON Web Token, маркер доступу у форматі JSON
 REST:: Representational State Transfer, архітектурний стиль вебсервісів
 RGB:: Red, Green, Blue, колірна модель зображення звичайної камери
+SPA:: Single Page Application, односторінковий вебзастосунок
 VR:: Virtual Reality, віртуальна реальність
 СУБД:: система управління базами даних

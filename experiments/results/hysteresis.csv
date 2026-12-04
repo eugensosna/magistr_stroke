@@ -1,0 +1,9 @@
+filter,h,entries_per_attempt,success_pct,attempts
+none,0,29.765,0.5,200
+none,0.04,1.02,100,200
+none,0.08,1,100,200
+none,0.12,1,100,200
+1euro,0,1.82,100,200
+1euro,0.04,1,100,200
+1euro,0.08,1,100,200
+1euro,0.12,1,100,200
